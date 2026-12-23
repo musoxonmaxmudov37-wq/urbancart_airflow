@@ -2,8 +2,6 @@
 
 **GitHub:** https://github.com/musoxonmaxmudov37-wq/urbancart_airflow
 
-**Deadline: Sunday 27 December 2026, 23:59 (Tashkent time).** Submit to the Telegram bot.
-
 ## The story
 
 **UrbanCart** is a grocery chain with 13 stores in Tashkent, Samarkand, Bukhara and the Fergana
