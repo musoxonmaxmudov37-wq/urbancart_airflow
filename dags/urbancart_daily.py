@@ -28,6 +28,10 @@ def _landing_dir() -> str:
     return Variable.get("urbancart_landing_dir", default="/opt/airflow/data/landing")
 
 
+def _reports_dir() -> str:
+    return Variable.get("urbancart_reports_dir", default="/opt/airflow/reports")
+
+
 def _connect():
     from airflow.providers.postgres.hooks.postgres import PostgresHook
 
@@ -70,6 +74,8 @@ with DAG(
 
     @task(task_id="load_sales")
     def load_sales_task(logical_date=None):
+        from pathlib import Path
+
         from urbancart import files, transform, warehouse
 
         day = _business_date(logical_date)
@@ -81,6 +87,9 @@ with DAG(
             for store_id, path in files.list_sales_files(landing_dir, day).items()
             if store_id in expected
         }
+        # an older report of this day must not survive a re-run that fails later
+        (Path(_reports_dir()) / f"{day}.json").unlink(missing_ok=True)
+
         with _connect() as conn:
             warehouse.load_sales(conn, day, batches)
 
@@ -126,7 +135,7 @@ with DAG(
                 files.list_sales_files(landing_dir, day),
             )
 
-        reports_dir = Path(Variable.get("urbancart_reports_dir", default="/opt/airflow/reports"))
+        reports_dir = Path(_reports_dir())
         reports_dir.mkdir(parents=True, exist_ok=True)
         (reports_dir / f"{day}.json").write_text(json.dumps(content, indent=2), encoding="utf-8")
 

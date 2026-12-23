@@ -152,3 +152,31 @@ def test_rejects_duplicates_and_rounding(tmp_path):
     assert b.duplicates == 1
     assert b.rejects == [(4, "UNKNOWN_SKU"), (5, "WRONG_DATE")]
     assert b.rows_read == 4
+
+
+@pytest.mark.skipif(not DSN, reason="set URBANCART_TEST_DSN to run the database tests")
+def test_rerun_that_fails_the_gate_unpublishes_the_day():
+    import psycopg2
+    conn = psycopg2.connect(DSN)
+    with conn.cursor() as cur:
+        cur.execute("DROP SCHEMA IF EXISTS urbancart CASCADE")
+    conn.commit()
+    warehouse.create_tables(conn)
+
+    def mart_rows(day):
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM urbancart.daily_store_sales WHERE business_date = %s", (day,))
+            return cur.fetchone()[0]
+
+    good = {"S01": transform.Batch("S01.csv", rows_read=0)}
+    bad = {"S01": transform.Batch("S01_v2.csv", rejects=[(2, "BAD_PRICE")], rows_read=1)}
+    day, other_day = D("2026-12-05"), D("2026-12-04")
+    for d in (other_day, day):
+        warehouse.load_sales(conn, d, good)
+        warehouse.build_daily_summary(conn, d)
+
+    warehouse.load_sales(conn, day, bad)
+    assert warehouse.check_quality(conn, day, 0.05) == ["HIGH_REJECTS:S01"]
+    assert mart_rows(day) == 0
+    assert mart_rows(other_day) == 1                               # other days stay
+    conn.close()

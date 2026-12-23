@@ -82,6 +82,10 @@ def load_sales(conn, business_date: dt.date, batches: dict) -> None:
             cur.execute("DELETE FROM urbancart.sales_lines WHERE business_date = %s", (business_date,))
             cur.execute("DELETE FROM urbancart.rejects WHERE business_date = %s", (business_date,))
             cur.execute("DELETE FROM urbancart.load_audit WHERE business_date = %s", (business_date,))
+            # the published figures belong to the old data; build_daily_summary makes them again
+            # only after the new data has passed the quality gate
+            cur.execute("DELETE FROM urbancart.daily_store_sales WHERE business_date = %s",
+                        (business_date,))
 
             # executemany works with both psycopg2 and psycopg 3 connections
             cur.executemany("""
