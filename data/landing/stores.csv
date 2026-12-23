@@ -1,0 +1,14 @@
+store_id,name,city,opened_on,closed_on
+S01,Chilonzor,Tashkent,2024-03-01,
+S02,Yunusobod,Tashkent,2024-05-15,
+S03,Mirzo Ulugbek,Tashkent,2024-09-01,
+S04,Sergeli,Tashkent,2025-01-20,
+S05,Yakkasaroy,Tashkent,2025-04-01,
+S06,Shaykhontohur,Tashkent,2025-06-10,
+S07,Registan,Samarkand,2025-02-01,
+S08,Siab,Samarkand,2025-08-01,
+S09,Lyabi-Hauz,Bukhara,2025-03-15,
+S10,Davlatobod,Namangan,2025-10-01,
+S11,Bobur,Andijan,2025-11-01,
+S12,Al-Farg'oniy,Fergana,2026-12-04,
+S13,Olmazor,Tashkent,2024-01-10,2026-12-08

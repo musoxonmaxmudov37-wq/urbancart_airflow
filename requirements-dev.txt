@@ -1,0 +1,4 @@
+# For running the Part A tests on your laptop, outside Docker (Python 3.11+).
+# Airflow itself runs in Docker: you don't need to pip install it.
+pytest==8.3.4
+psycopg2-binary==2.9.10

@@ -1,0 +1,54 @@
+# Airflow 3.4 for local development (needs ~3 GB of free RAM for Docker).
+#   postgres : Airflow's metadata database + the UrbanCart warehouse (database `urbancart`)
+#   airflow  : `airflow standalone`: scheduler, API server/UI, DAG processor and triggerer in one container
+# UI: http://localhost:8080 (no login locally). Warehouse from DBeaver: localhost:5434, urbancart/urbancart.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-warehouse.sql:/docker-entrypoint-initdb.d/init-warehouse.sql:ro
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      retries: 20
+
+  airflow:
+    image: apache/airflow:3.4.1-python3.12
+    command: standalone
+    user: "${AIRFLOW_UID:-50000}:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Tashkent
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"      # local only: no login page
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"             # pick up new DAG files within 30 s
+      # The warehouse CONNECTION. Airflow reads connections from AIRFLOW_CONN_<ID> variables:
+      AIRFLOW_CONN_URBANCART_DW: postgresql://urbancart:urbancart@postgres:5432/urbancart
+      PYTHONPATH: /opt/airflow/include                           # so DAGs can `import urbancart`
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./include:/opt/airflow/include
+      - ./data:/opt/airflow/data
+      - ./reports:/opt/airflow/reports
+      - ./logs:/opt/airflow/logs
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/api/v2/monitor/health || exit 1"]
+      interval: 15s
+      retries: 20
+
+volumes:
+  pgdata:
